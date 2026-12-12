@@ -11,7 +11,8 @@ open CategoryTheory Category Functor
 /-!
 # Polynomial functors
 
-We define the notion of one-variable polynomial functors on the category of sets. The locally cartesian closed structure of sets is implicit in all the constructions.
+We define the notion of one-variable polynomial functors on the category of sets. The locally
+cartesian closed structure of sets is implicit in all the constructions.
 
 The bundle corresponding to a `P : Poly` is the projection
 `fst : Σ b : P.B, P.E b → P.B`.
@@ -98,8 +99,8 @@ def sumTotalEquiv (P Q : Poly) : Total (sum P Q) ≃ Total P ⊕ Total Q where
     | Sum.inl ⟨b, e⟩ => ⟨Sum.inl b, e⟩
     | Sum.inr ⟨c, f⟩ => ⟨Sum.inr c, f⟩
   left_inv := by
-    simp
-    aesop_cat
+    rintro ⟨b, e⟩
+    cases b <;> rfl
   right_inv := by aesop_cat
 
 /-- The bundle associated to a polynomial `P`. -/
@@ -107,7 +108,8 @@ def bundle : Total P → P.B := Sigma.fst
 
 -- TODO: universe issue debugging.
 /- The bundle of the `sum P Q` is the sum of the bundles. -/
--- theorem sum_bundle_eq : bundle (P.sum Q) = (Sum.map P.bundle Q.bundle) ∘ (sumTotalEquiv P Q) := by
+-- theorem sum_bundle_eq : bundle (P.sum Q) = (Sum.map P.bundle Q.bundle) ∘ (sumTotalEquiv P Q) :=
+-- by
 --   rfl
 
 /-- Applying `P` to an object of `Type` -/
@@ -149,7 +151,8 @@ def sumEquiv : (P.sum Q) X ≃ P X ⊕ Q X where
     | Sum.inl ⟨b, x⟩ => ⟨Sum.inl b, x⟩
     | Sum.inr ⟨b, x⟩ => ⟨Sum.inr b, x⟩
   left_inv := by
-    sorry
+    rintro ⟨b, x⟩
+    cases b <;> rfl
   right_inv := by
     aesop_cat
 
@@ -177,7 +180,7 @@ theorem map_map (f : X → Y) (g : Y → Z) :
 /-- The associated functor of `P : Poly`. -/
 def functor : Type u ⥤ Type u where
   obj X := P X
-  map {X Y} f := P.map f
+  map {X Y} f := TypeCat.ofHom (P.map f)
 
 variable {P}
 
@@ -189,7 +192,7 @@ def Obj.iget [DecidableEq P.B] {X} [Inhabited X] (x : P X) (i : P.Total) : X :=
 @[simp]
 theorem iget_map [DecidableEq P.B] [Inhabited X] [Inhabited Y] (x : P X)
     (f : X → Y) (i : P.Total) (h : i.1 = x.1) : (P.map f x).iget i = f (x.iget i) := by
-  simp only [Obj.iget, fst_map, *, dif_pos]
+  simp only [Obj.iget, fst_map, *, dite_eq_left]
   cases x
   rfl
 
@@ -224,12 +227,12 @@ def comp.mk {X : Type u} (x : P (Q X)) : Q.comp P X :=
 /-- Functor composition for polynomial functors in the diagrammatic order. -/
 def comp.functor : Poly.functor (Q.comp P) ≅ Poly.functor Q ⋙ Poly.functor P where
   hom := {
-    app := fun X => fun ⟨b,e⟩ =>
+    app := fun X => TypeCat.ofHom fun ⟨b,e⟩ =>
     ⟨ b.1, fun x' => ⟨ b.2 x', fun b' => e ⟨x',b'⟩ ⟩⟩
     naturality := by aesop_cat
   }
   inv := {
-    app X := comp.mk P Q
+    app X := TypeCat.ofHom (comp.mk P Q)
     naturality := by aesop_cat
   }
 

@@ -12,6 +12,8 @@ import Poly.ForMathlib.CategoryTheory.LocallyCartesianClosed.Basic
 import Poly.ForMathlib.CategoryTheory.LocallyCartesianClosed.BeckChevalley
 import Poly.ForMathlib.CategoryTheory.LocallyCartesianClosed.Distributivity
 import Mathlib.CategoryTheory.Extensive
+import Poly.ForMathlib.CategoryTheory.LocallyCartesianClosed.Extensive
+import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
 --import Poly.UvPoly
 
 /-!
@@ -26,7 +28,7 @@ noncomputable section
 
 namespace CategoryTheory
 
-open CategoryTheory Category Limits Functor Adjunction ExponentiableMorphism
+open CategoryTheory Category Limits CategoryTheory.Functor Adjunction ExponentiableMorphism
 
 variable {C : Type*} [Category C] [HasPullbacks C] [HasTerminal C] [HasFiniteWidePullbacks C]
 
@@ -89,8 +91,30 @@ def prod {I O : C} [HasBinaryProducts C] [FinitaryExtensive C] (P Q : MvPoly I O
   E := (pullback (P.p ≫ P.o) Q.o) ⨿ (pullback P.o (Q.p ≫ Q.o))
   B := pullback P.o Q.o
   i := coprod.desc (pullback.fst _ _ ≫ P.i) (pullback.snd _ _ ≫ Q.i)
-  p := coprod.desc (pullback.map _ _ _ _ P.p (𝟙 _) (𝟙 _) (by aesop) (by aesop)) (pullback.map _ _ _ _ (𝟙 _) Q.p (𝟙 _) (by aesop) (by aesop))
-  exp := sorry -- by extensivity -- PreservesPullbacksOfInclusions
+  p := coprod.desc
+    (pullback.map _ _ _ _ P.p (𝟙 _) (𝟙 _) (by aesop) (by aesop))
+    (pullback.map _ _ _ _ (𝟙 _) Q.p (𝟙 _) (by aesop) (by aesop))
+  exp := by
+    letI : HasFiniteLimits C := hasFiniteLimits_of_hasTerminal_and_pullbacks
+    haveI : ExponentiableMorphism P.p := P.exp
+    haveI : ExponentiableMorphism Q.p := Q.exp
+    haveI : ExponentiableMorphism
+        (pullback.map (P.p ≫ P.o) Q.o P.o Q.o P.p (𝟙 _) (𝟙 _) (by aesop) (by aesop)) := by
+      apply ExponentiableMorphism.of_isPullback (snd := pullback.fst _ _)
+        (f := pullback.fst _ _) (g := P.p)
+      apply IsPullback.of_right (t := (IsPullback.of_hasPullback P.o Q.o).flip)
+      · simpa [pullback.map, pullback.lift_snd] using
+          (IsPullback.of_hasPullback (P.p ≫ P.o) Q.o).flip
+      · simp [pullback.map, pullback.lift_fst]
+    haveI : ExponentiableMorphism
+        (pullback.map P.o (Q.p ≫ Q.o) P.o Q.o (𝟙 _) Q.p (𝟙 _) (by aesop) (by aesop)) := by
+      apply ExponentiableMorphism.of_isPullback (snd := pullback.snd _ _)
+        (f := pullback.snd _ _) (g := Q.p)
+      apply IsPullback.of_right (t := IsPullback.of_hasPullback P.o Q.o)
+      · simpa [pullback.map, pullback.lift_fst] using
+          IsPullback.of_hasPullback P.o (Q.p ≫ Q.o)
+      · simp [pullback.map, pullback.lift_snd]
+    exact coprod_desc_exponentiable _ _
   o := pullback.fst (P.o) Q.o ≫ P.o
 
 protected def functor {I O : C} (P : MvPoly I O) :
@@ -99,24 +123,19 @@ protected def functor {I O : C} (P : MvPoly I O) :
 
 variable (I O : C) (P : MvPoly I O)
 
-def apply {I O : C} (P : MvPoly I O) [ExponentiableMorphism P.p] : Over I → Over O := (P.functor).obj
+def apply {I O : C} (P : MvPoly I O) [ExponentiableMorphism P.p] : Over I → Over O :=
+  (P.functor).obj
 
 /-TODO: write a coercion from `MvPoly` to a functor for evaluation of polynomials at a given
 object.-/
 
-def idApplyIso (q : X ⟶ I) : (id I).apply (Over.mk q) ≅ Over.mk q where
-  hom := by
-    simp [apply]
-    exact {
-      left := by
-        dsimp
-        sorry
-      right := sorry
-      w := sorry
-    }
-  inv := sorry
-  hom_inv_id := sorry
-  inv_hom_id := sorry
+/-- Evaluating the identity polynomial returns the input slice object.
+The isomorphism composes the identity isomorphisms for pullback, pushforward, and map. -/
+def idApplyIso (q : X ⟶ I) : (id I).apply (Over.mk q) ≅ Over.mk q :=
+  (Over.map (𝟙 I)).mapIso
+    ((pushforward (𝟙 I)).mapIso (Over.pullbackId.app (Over.mk q)) ≪≫
+      (pushforwardIdIso I).app (Over.mk q)) ≪≫
+    (Over.mapId I).app (Over.mk q)
 
 section Composition
 
@@ -168,7 +187,8 @@ def comp.functor : P.functor ⋙ Q.functor ≅ (P.comp Q).functor := by
        _ ≅ Over.pullback P.i ⋙ (Over.pullback (P.m Q) ⋙ pushforward (r P Q)) ⋙
            (Over.pullback (P.ε Q) ⋙ pushforward (P.q Q) ⋙ Over.map (P.w Q)) ⋙ Over.map Q.o := ?_
        (Over.pullback P.i ⋙ (Over.pullback (P.m Q) ⋙ pushforward (r P Q)) ⋙
-           (Over.pullback (P.ε Q) ⋙ pushforward (P.q Q) ⋙ Over.map (P.w Q)) ⋙ Over.map Q.o) ≅ _ := ?_
+           (Over.pullback (P.ε Q) ⋙ pushforward (P.q Q) ⋙ Over.map (P.w Q)) ⋙
+             Over.map Q.o) ≅ _ := ?_
        (Over.pullback P.i ⋙ Over.pullback (P.m Q) ⋙ Over.pullback (P.n Q))
    ⋙ (pushforward (P.p' Q) ⋙ pushforward (P.q Q)) ⋙ Over.map (P.w Q) ⋙ Over.map Q.o ≅ _ := ?_
        (Over.pullback P.i ⋙ Over.pullback (P.m Q) ⋙ Over.pullback (P.n Q))
@@ -178,9 +198,11 @@ def comp.functor : P.functor ⋙ Q.functor ≅ (P.comp Q).functor := by
     apply Iso.symm
     letI := pullbackMapTwoSquare_of_isPullback_isIso hA'
     let this := asIso (pullbackMapTwoSquare (P.k Q) (P.h Q) Q.i P.o hA'.toCommSq)
-    exact isoWhiskerLeft (Over.pullback P.i) <| isoWhiskerLeft (pushforward P.p) <| isoWhiskerRight this <| _
+    exact isoWhiskerLeft (Over.pullback P.i) <| isoWhiskerLeft (pushforward P.p) <|
+      isoWhiskerRight this <| _
   · exact isoWhiskerLeft (Over.pullback P.i) <| isoWhiskerLeft (pushforward P.p)
-      <| isoWhiskerLeft (Over.pullback (P.h Q)) <| isoWhiskerRight (pentagonIso Q.p (P.k Q)) <| (Over.map Q.o)
+      <| isoWhiskerLeft (Over.pullback (P.h Q))
+      <| isoWhiskerRight (pentagonIso Q.p (P.k Q)) <| (Over.map Q.o)
 
   · let hpb := (IsPullback.of_hasPullback P.p (pullback.fst P.o Q.i))
     have (hpb : IsPullback (P.m Q) (P.r Q) P.p (P.h Q)) :
@@ -190,7 +212,8 @@ def comp.functor : P.functor ⋙ Q.functor ≅ (P.comp Q).functor := by
        (Over.pullback (P.ε Q) ⋙ pushforward (P.q Q) ⋙ Over.map (P.w Q)) ⋙ Over.map Q.o := by
        {exact isoWhiskerLeft _ <| isoWhiskerRight (pushforwardPullbackIsoSquare hpb) <| _}
     exact this hpb
-  · let hpb : IsPullback (P.n Q) (P.p' Q) (P.r Q) (P.ε Q) := (IsPullback.of_hasPullback (r P Q) (ε P Q))
+  · let hpb : IsPullback (P.n Q) (P.p' Q) (P.r Q) (P.ε Q) :=
+      (IsPullback.of_hasPullback (r P Q) (ε P Q))
     have (hpb : IsPullback (P.n Q) (P.p' Q) (P.r Q) (P.ε Q)) :
        Over.pullback P.i ⋙ Over.pullback (P.m Q) ⋙ (pushforward (r P Q) ⋙ Over.pullback (P.ε Q))
         ⋙ pushforward (P.q Q) ⋙ Over.map (P.w Q) ⋙ Over.map Q.o ≅
@@ -206,7 +229,8 @@ def comp.functor : P.functor ⋙ Q.functor ≅ (P.comp Q).functor := by
        Over.pullback P.i ⋙ Over.pullback (P.m Q) ⋙ Over.pullback (P.n Q) := by
       apply Iso.trans (pullbackComp ((P.n Q) ≫ (P.m Q)) P.i)
       apply isoWhiskerLeft _ <| (pullbackComp (P.n Q) (P.m Q))
-    exact isoWhiskerRight (this).symm ((pushforward (P.p' Q ≫ P.q Q)) ⋙ Over.map (P.w Q) ⋙ Over.map Q.o)
+    exact isoWhiskerRight (this).symm
+      ((pushforward (P.p' Q ≫ P.q Q)) ⋙ Over.map (P.w Q) ⋙ Over.map Q.o)
   simp only [assoc]
   exact isoWhiskerLeft _ <| isoWhiskerLeft _ (mapComp (P.w Q) Q.o).symm
 
@@ -236,7 +260,8 @@ def auxFunctor (P : UvPoly E B) : Over (⊤_ C)  ⥤ Over (⊤_ C) := MvPoly.fun
 
 /-- We use the equivalence between `Over (⊤_ C)` and `C` to get `functor : C ⥤ C`.
 Alternatively we can give a direct definition of `functor` in terms of exponentials. -/
-def functor' (P : UvPoly E B) : C ⥤ C :=  equivOverTerminal.functor ⋙ P.auxFunctor ⋙ equivOverTerminal.inverse
+def functor' (P : UvPoly E B) : C ⥤ C :=
+  equivOverTerminal.functor ⋙ P.auxFunctor ⋙ equivOverTerminal.inverse
 
 def functorIsoFunctor' [HasBinaryProducts C] (P : UvPoly E B) : P.functor ≅ P.functor' := by
   unfold functor' auxFunctor functor MvPoly.functor toMvPoly
