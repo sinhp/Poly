@@ -35,10 +35,8 @@ theorem isCartesian_mapPullbackAdj_counit [HasPullbacks C] {X Y : C} (f : X ⟶ 
   case p =>
     ext
     simp
-    exact pullback.lift_fst ..
   . apply (Over.forget Y).reflect_isPullback
     convert (IsPullback.of_hasPullback A.hom f).flip using 1 <;> simp
-    exact pullback.lift_snd ..
   . apply (Over.forget Y).reflect_isPullback
     convert (IsPullback.of_hasPullback B.hom f).flip using 1 <;> simp
 
@@ -193,11 +191,9 @@ def Over.sigmaReindexNatIsoTensorLeft (Y : Over X) :
     · simp only [assoc, hf, Limits.prod.map_fst, Category.comp_id]
       apply Over.OverMorphism.ext
       simp
-      exact pullback.lift_snd ..
     · rw [assoc, hs, assoc, Limits.prod.map_snd, ← assoc, hs]
       apply Over.OverMorphism.ext
       simp [Reindex.sndProj]
-      exact pullback.lift_fst ..
 
 lemma Over.sigmaReindexNatIsoTensorLeft_hom_app
     {Y : Over X} (Z : Over X) :
