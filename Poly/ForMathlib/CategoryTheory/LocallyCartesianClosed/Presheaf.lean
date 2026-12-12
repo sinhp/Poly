@@ -5,6 +5,7 @@ Authors: Steve Awodey, Sina Hazratpour
 -/
 
 import Mathlib.CategoryTheory.Monoidal.Closed.Types
+import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Basic
 import Poly.ForMathlib.CategoryTheory.LocallyCartesianClosed.Basic
 import Mathlib.CategoryTheory.Monoidal.Closed.FunctorCategory.Basic
